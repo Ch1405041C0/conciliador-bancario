@@ -68,3 +68,33 @@ def test_same_receipt_cannot_be_used_twice():
 
     assert results[0].estado == "CONCILIADO"
     assert results[1].estado == "SIN_COMPROBANTE"
+
+def test_two_similar_receipts_require_manual_review():
+    movimiento = Movimiento(
+        id="M1",
+        fecha=date(2026, 10, 2),
+        tipo="credito",
+        importe=Decimal("100.00"),
+        descripcion="TRANSFERENCIA",
+    )
+    comprobantes = [
+        Comprobante(
+            id="C1",
+            fecha=date(2026, 10, 2),
+            tipo="recibida",
+            importe=Decimal("100.00"),
+            contraparte="",
+        ),
+        Comprobante(
+            id="C2",
+            fecha=date(2026, 10, 2),
+            tipo="recibida",
+            importe=Decimal("100.00"),
+            contraparte="",
+        ),
+    ]
+
+    resultados, _ = reconcile([movimiento], comprobantes)
+
+    assert resultados[0].estado == "REVISAR"
+    assert "hay más de un candidato parecido" in resultados[0].motivos
